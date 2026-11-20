@@ -1,0 +1,34 @@
+name: olx-backend
+
+services:
+  db:
+    image: postgres:17
+    container_name: olx-backend-db
+    restart: unless-stopped
+    labels:
+      project: olx-backend
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-olx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-olx_local}
+      POSTGRES_DB: ${POSTGRES_DB:-olx}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-olx} -d ${POSTGRES_DB:-olx}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+    name: olx-backend-pgdata
+    labels:
+      project: olx-backend
+
+networks:
+  default:
+    name: olx-backend-net
+    labels:
+      project: olx-backend

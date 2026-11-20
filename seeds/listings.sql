@@ -1,0 +1,16 @@
+INSERT INTO listings (title, description, price, city, created_at) VALUES
+	('iPhone 13 128GB', 'Well maintained, battery health 89%. Comes with box and charger.', 38000, 'Mumbai', NOW() - INTERVAL '1 day'),
+	('Samsung Galaxy S21', 'Used for one year, no scratches. Original charger included.', 24000, 'Pune', NOW() - INTERVAL '2 days'),
+	('MacBook Air M1 2020', '8GB RAM, 256GB SSD. Excellent condition, 120 battery cycles.', 52000, 'Bengaluru', NOW() - INTERVAL '3 days'),
+	('Honda Activa 6G', '2021 model, single owner, RC and insurance valid. 12,000 km driven.', 62000, 'Delhi', NOW() - INTERVAL '4 days'),
+	('Royal Enfield Classic 350', '2021 model, well serviced, new tyres. Smooth engine.', 145000, 'Chennai', NOW() - INTERVAL '5 days'),
+	('Maruti Swift VXi', '2018 petrol, 45,000 km driven, regular service history.', 475000, 'Hyderabad', NOW() - INTERVAL '6 days'),
+	('2 BHK Flat for Rent', 'Semi-furnished, 2 bathrooms, covered parking and 24h water. Near metro.', 22000, 'Gurugram', NOW() - INTERVAL '7 days'),
+	('Plot for Sale, 200 sq yd', 'Corner plot, clear title, gated society. Ready for construction.', 3200000, 'Jaipur', NOW() - INTERVAL '8 days'),
+	('Sony PlayStation 5', 'Disc edition with two controllers and three games.', 41000, 'Kolkata', NOW() - INTERVAL '9 days'),
+	('Wooden Study Table', 'Solid sheesham wood with drawer, 4 ft wide. Minor wear.', 4500, 'Ahmedabad', NOW() - INTERVAL '10 days'),
+	('L-Shaped Sofa Set', '6 seater, fabric upholstery, relocating so urgent sale.', 18000, 'Chandigarh', NOW() - INTERVAL '11 days'),
+	('Hero Sprint Mountain Bicycle', '21 gears, front suspension, hardly used.', 8500, 'Lucknow', NOW() - INTERVAL '12 days'),
+	('Canon EOS 200D DSLR', '18-55mm kit lens, 8,000 shutter count, bag and 32GB card.', 32000, 'Bengaluru', NOW() - INTERVAL '13 days'),
+	('Samsung 43" Smart TV', '2022 model, 4K, wall mount included. Works perfectly.', 21000, 'Indore', NOW() - INTERVAL '14 days'),
+	('Acoustic Guitar, Yamaha F310', 'Comes with gig bag, extra strings and a capo.', 8500, 'Mumbai', NOW() - INTERVAL '15 days');

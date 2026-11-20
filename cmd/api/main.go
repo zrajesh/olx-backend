@@ -12,7 +12,7 @@ import (
 
 func main() {
 	cfg := config.MustLoad()
-	_, dbErr := db.Connect(cfg.DatabaseURL)
+	db, dbErr := db.Connect(cfg.DatabaseURL)
 	if dbErr != nil {
 		log.Fatalf("Database connection failed: %v", dbErr)
 	}
@@ -20,6 +20,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/health", handlers.Health)
+	mux.HandleFunc("/listings", handlers.Listings(db))
 
 	srv := http.Server{
 		Addr:   ":" + cfg.Port,
