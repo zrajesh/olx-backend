@@ -17,45 +17,75 @@ type listing struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
-func Listings(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		// Handler logic for listings
-		rows, err := db.Query(`
-			SELECT id, title, description, price, city, created_at
-			FROM listings 
-			ORDER BY created_at DESC 
-			LIMIT 100
-		`)
-		if err != nil {
-			log.Printf("query failed: %v", err)
+type ListingHandler struct {
+	db *sql.DB
+}
+
+func NewListingHandler(db *sql.DB) *ListingHandler {
+	return &ListingHandler{db: db}
+}
+
+func (lh ListingHandler) Listings(w http.ResponseWriter, r *http.Request) {
+	// Handler logic for listings
+	ctx := r.Context()
+	rows, err := lh.db.QueryContext(ctx, `
+		SELECT id, title, description, price, city, created_at
+		FROM listings 
+		ORDER BY created_at DESC 
+		LIMIT 100
+	`)
+	if err != nil {
+		log.Printf("query failed: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	listings := []listing{}
+	for rows.Next() {
+		var l listing
+		if err := rows.Scan(&l.ID, &l.Title, &l.Description, &l.Price, &l.City, &l.CreatedAt); err != nil {
+			log.Printf("scan failed: %v", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
-		defer rows.Close()
+		listings = append(listings, l)
+	}
 
-		listings := []listing{}
-		for rows.Next() {
-			var l listing
-			if err := rows.Scan(&l.ID, &l.Title, &l.Description, &l.Price, &l.City, &l.CreatedAt); err != nil {
-				log.Printf("scan failed: %v", err)
-				http.Error(w, "internal error", http.StatusInternalServerError)
-				return
-			}
-			listings = append(listings, l)
-		}
+	if err := rows.Err(); err != nil {
+		log.Printf("rows iteration failed: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 
-		if err := rows.Err(); err != nil {
-			log.Printf("rows iteration failed: %v", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
-			return
-		}
-
-		// Respond with the listings
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		if err := json.NewEncoder(w).Encode(listings); err != nil {
-			log.Printf("failed to encode listings: %v", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
-		}
+	// Respond with the listings
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	if err := json.NewEncoder(w).Encode(listings); err != nil {
+		log.Printf("failed to encode listings: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
 	}
 }
+
+func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	// Handler logic for deleting a listing
+	// Extract the listing ID from the URL path
+	ctx := r.Context()
+	id := r.PathValue("id")
+	if id == "" {
+		http.Error(w, "missing listing ID", http.StatusBadRequest)
+		return
+	}
+
+	// Delete the listing from the database
+	_, err := lh.db.ExecContext(ctx, "DELETE FROM listings WHERE id = $1", id)
+	if err != nil {
+		log.Printf("failed to delete listing: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	// Respond with a success message
+	w.WriteHeader(http.StatusNoContent)
+}
+

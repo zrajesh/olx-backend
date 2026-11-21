@@ -17,10 +17,14 @@ func main() {
 		log.Fatalf("Database connection failed: %v", dbErr)
 	}
 
+	lh := handlers.NewListingHandler(db)
+
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("/health", handlers.Health)
-	mux.HandleFunc("/listings", handlers.Listings(db))
+	mux.HandleFunc("GET /health", handlers.Health)
+	mux.HandleFunc("GET /listings", lh.Listings)
+	mux.HandleFunc("DELETE /listings/{id}", lh.Delete)
+
 
 	srv := http.Server{
 		Addr:   ":" + cfg.Port,
