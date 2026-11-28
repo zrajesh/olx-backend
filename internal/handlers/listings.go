@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/zrajesh/olx-backend/internal/httpx"
 	"github.com/zrajesh/olx-backend/internal/middleware"
 )
 
@@ -42,7 +43,7 @@ func (lh ListingHandler) Listings(w http.ResponseWriter, r *http.Request) {
 	`)
 	if err != nil {
 		lh.logger.Error("query failed", "error", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		httpx.Error(w, http.StatusInternalServerError, "internal error", httpx.CodeInternalError)
 		return
 	}
 	defer rows.Close()
@@ -52,7 +53,7 @@ func (lh ListingHandler) Listings(w http.ResponseWriter, r *http.Request) {
 		var l listing
 		if err := rows.Scan(&l.ID, &l.Title, &l.Description, &l.Price, &l.City, &l.CreatedAt); err != nil {
 			lh.logger.Error("scan failed", "error", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			httpx.Error(w, http.StatusInternalServerError, "internal error", httpx.CodeInternalError)
 			return
 		}
 		listings = append(listings, l)
@@ -60,7 +61,7 @@ func (lh ListingHandler) Listings(w http.ResponseWriter, r *http.Request) {
 
 	if err := rows.Err(); err != nil {
 		lh.logger.Error("rows iteration failed", "error", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		httpx.Error(w, http.StatusInternalServerError, "internal error", httpx.CodeInternalError)
 		return
 	}
 
@@ -69,7 +70,7 @@ func (lh ListingHandler) Listings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(listings); err != nil {
 		lh.logger.Error("failed to encode listings", "error", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		httpx.Error(w, http.StatusInternalServerError, "internal error", httpx.CodeInternalError)
 	}
 }
 
@@ -80,7 +81,7 @@ func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	requestId := middleware.GetRequestID(ctx)
 	id := r.PathValue("id")
 	if id == "" {
-		http.Error(w, "missing listing ID", http.StatusBadRequest)
+		httpx.Error(w, http.StatusBadRequest, "missing listing ID", httpx.CodeMissingID)
 		return
 	}
 
@@ -88,7 +89,7 @@ func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	_, err := lh.db.ExecContext(ctx, "DELETE FROM listings WHERE id = $1", id)
 	if err != nil {
 		lh.logger.Error("delete failed", "error", err, "listing_id", id, "request_id", requestId)
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		httpx.Error(w, http.StatusInternalServerError, "internal error", httpx.CodeInternalError)
 		return
 	}
 
