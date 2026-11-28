@@ -10,6 +10,7 @@ import (
 	"github.com/zrajesh/olx-backend/internal/config"
 	"github.com/zrajesh/olx-backend/internal/db"
 	"github.com/zrajesh/olx-backend/internal/handlers"
+	"github.com/zrajesh/olx-backend/internal/middleware"
 )
 
 func main() {
@@ -19,11 +20,11 @@ func main() {
 		log.Fatalf("Database connection failed: %v", dbErr)
 	}
 
-	handler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+	logHandler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		AddSource: true,
 		Level:  slog.LevelInfo,
 	})
-	logger := slog.New(handler)
+	logger := slog.New(logHandler)
 	slog.SetDefault(logger)
 	lh := handlers.NewListingHandler(db, logger)
 
@@ -34,9 +35,10 @@ func main() {
 	mux.HandleFunc("DELETE /listings/{id}", lh.Delete)
 
 
+	handler := middleware.RequestID(mux)
 	srv := http.Server{
 		Addr:   ":" + cfg.Port,
-		Handler: mux,
+		Handler: handler,
 		ReadTimeout: time.Second * 10,
 		WriteTimeout: time.Second * 30,
 		IdleTimeout: time.Second * 60,
