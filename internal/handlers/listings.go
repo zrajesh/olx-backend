@@ -3,7 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -18,11 +18,15 @@ type listing struct {
 }
 
 type ListingHandler struct {
-	db *sql.DB
+	db     *sql.DB
+	logger *slog.Logger
 }
 
-func NewListingHandler(db *sql.DB) *ListingHandler {
-	return &ListingHandler{db: db}
+func NewListingHandler(db *sql.DB, logger *slog.Logger) *ListingHandler {
+	return &ListingHandler{
+		db:     db,
+		logger: logger,
+	}
 }
 
 func (lh ListingHandler) Listings(w http.ResponseWriter, r *http.Request) {
@@ -35,7 +39,7 @@ func (lh ListingHandler) Listings(w http.ResponseWriter, r *http.Request) {
 		LIMIT 100
 	`)
 	if err != nil {
-		log.Printf("query failed: %v", err)
+		lh.logger.Error("query failed", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
@@ -45,7 +49,7 @@ func (lh ListingHandler) Listings(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var l listing
 		if err := rows.Scan(&l.ID, &l.Title, &l.Description, &l.Price, &l.City, &l.CreatedAt); err != nil {
-			log.Printf("scan failed: %v", err)
+			lh.logger.Error("scan failed", "error", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
@@ -53,7 +57,7 @@ func (lh ListingHandler) Listings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := rows.Err(); err != nil {
-		log.Printf("rows iteration failed: %v", err)
+		lh.logger.Error("rows iteration failed", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
@@ -62,7 +66,7 @@ func (lh ListingHandler) Listings(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(listings); err != nil {
-		log.Printf("failed to encode listings: %v", err)
+		lh.logger.Error("failed to encode listings", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 	}
 }
@@ -80,7 +84,7 @@ func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	// Delete the listing from the database
 	_, err := lh.db.ExecContext(ctx, "DELETE FROM listings WHERE id = $1", id)
 	if err != nil {
-		log.Printf("failed to delete listing: %v", err)
+		lh.logger.Error("delete failed", "error", err, "listing_id", id)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}

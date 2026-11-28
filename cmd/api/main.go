@@ -2,7 +2,9 @@ package main
 
 import (
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/zrajesh/olx-backend/internal/config"
@@ -17,7 +19,13 @@ func main() {
 		log.Fatalf("Database connection failed: %v", dbErr)
 	}
 
-	lh := handlers.NewListingHandler(db)
+	handler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		AddSource: true,
+		Level:  slog.LevelInfo,
+	})
+	logger := slog.New(handler)
+	slog.SetDefault(logger)
+	lh := handlers.NewListingHandler(db, logger)
 
 	mux := http.NewServeMux()
 
