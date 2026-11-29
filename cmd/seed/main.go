@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/zrajesh/olx-backend/internal/config"
@@ -12,6 +13,9 @@ import (
 
 func main() {
 	cfg := config.MustLoad()
+	if strings.EqualFold(cfg.Env, "production") {
+		log.Fatal("refusing to seed when ENV=production")
+	}
 
 	conn, err := db.Connect(cfg.DatabaseURL)
 	if err != nil {

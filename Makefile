@@ -29,3 +29,6 @@ db-reset:
 # Remove everything this project created in Docker: container, volume, network and the postgres image
 db-clean:
 	docker-compose down -v --rmi all --remove-orphans
+
+test:
+	go test ./...

@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
@@ -12,8 +13,8 @@ import (
 	"github.com/zrajesh/olx-backend/internal/config"
 )
 
-func main () {
-	if (len(os.Args) < 2) {
+func main() {
+	if len(os.Args) < 2 {
 		log.Fatal("Usage: make migrate <up|down>")
 		return
 	}
@@ -21,8 +22,8 @@ func main () {
 	cfg := config.MustLoad()
 
 	m, err := migrate.New(
-        "file://migrations",
-        cfg.DatabaseURL)
+		"file://migrations",
+		cfg.DatabaseURL)
 
 	if err != nil {
 		log.Fatalf("migration.new: %v", err)
@@ -34,10 +35,17 @@ func main () {
 			log.Fatal(err)
 		}
 	case "down":
+		// Rollback guard: a down migration drops data, never allow it against production.
+		if strings.EqualFold(cfg.Env, "production") {
+			log.Fatal("refusing to run a down migration when ENV=production")
+		}
 		if err := m.Steps(-1); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 			log.Fatal(err)
 		}
 	case "force":
+		if strings.EqualFold(cfg.Env, "production") {
+			log.Fatal("refusing to force a migration version when ENV=production")
+		}
 		if len(os.Args) < 3 {
 			log.Fatal("Usage: make migrate-force v=<version> (use -1 to reset to no version)")
 		}
