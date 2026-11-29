@@ -28,9 +28,20 @@ make run               # API on http://localhost:3030
 |---|---|---|
 | GET | `/health` | Health check |
 | GET | `/listings` | Latest 100 listings |
-| DELETE | `/listings/{id}` | Delete a listing |
+| POST | `/listings` | Create a listing, returns `201` with `{"id": "<uuid>"}` |
+| DELETE | `/listings/{id}` | Delete a listing, returns `204` |
 
-Errors are JSON with a stable `code` such as `not_found` or `internal_error`.
+Create body (`price` is a whole number in rupees):
+
+```json
+{ "title": "Phone", "description": "Great phone", "price": 99, "city": "Mumbai" }
+```
+
+Errors are JSON with a stable `code`, for example `malformed_json` (400), `not_found` (404), `validation_failed` (422) or `internal_error` (500):
+
+```json
+{ "error": { "error": "invalid body", "code": "malformed_json" } }
+```
 
 ## Make targets
 
