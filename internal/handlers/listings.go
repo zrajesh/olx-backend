@@ -97,3 +97,35 @@ func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request) {
+	// Handler logic for creating a listing
+	ctx := r.Context()
+	requestId := middleware.GetRequestID(ctx)
+
+	var req listing
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		lh.logger.Error("failed to decode request body", "error", err, "request_id", requestId)
+		httpx.Error(w, http.StatusBadRequest, "invalid body", httpx.CodeMalformedJSON)
+		return
+	}
+
+	// Insert the new listing into the database
+	var id string
+	row := lh.db.QueryRowContext(ctx, `
+		INSERT INTO listings (title, description, price, city)
+		VALUES ($1, $2, $3, $4) RETURNING id
+	`, req.Title, req.Description, req.Price, req.City)
+
+	if err := row.Scan(&id); err != nil {
+		lh.logger.Error("insert failed", "error", err, "request_id", requestId)
+		httpx.Error(w, http.StatusInternalServerError, "internal error", httpx.CodeInternalError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	if err := json.NewEncoder(w).Encode(map[string]string{"id": id}); err != nil {
+		lh.logger.Error("failed to encode response", "error", err, "request_id", requestId)
+		httpx.Error(w, http.StatusInternalServerError, "internal error", httpx.CodeInternalError)
+	}
+}
